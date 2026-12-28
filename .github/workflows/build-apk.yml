@@ -12,31 +12,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and build Android project
-        run: |
-          npm install
-          npx cap add android
-          npx cap sync android
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build Debug APK
+      - name: Install Android platform and build-tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build APK with existing script
+        env:
+          KS_PASS: ${{ secrets.KIDS_LINGO_KS_PASS || 'kidslingo-ci' }}
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          export KEYSTORE="$RUNNER_TEMP/kids-lingo.keystore"
+          bash android/tools/build-apk.sh "$GITHUB_WORKSPACE/kids_lingo.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KidsLingo-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: kids_lingo.apk
